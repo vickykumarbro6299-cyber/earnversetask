@@ -19,6 +19,7 @@ export type Database = {
           key: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           value: string
@@ -39,6 +40,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           coins: number
           created_at?: string
@@ -67,6 +69,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bonus_date: string
           coins?: number
@@ -95,6 +98,7 @@ export type Database = {
           user_id: string
           utr: string
         }
+        ComputedFields: never
         Insert: {
           amount_inr: number
           coins: number
@@ -128,6 +132,7 @@ export type Database = {
           user_agent: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_id: string
@@ -156,6 +161,7 @@ export type Database = {
           user_id: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           coins: number
           created_at?: string
@@ -189,6 +195,7 @@ export type Database = {
           referral_code: string
           referred_by: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           coins?: number
@@ -227,6 +234,7 @@ export type Database = {
           updated_at: string
           used_count: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           code: string
@@ -259,6 +267,7 @@ export type Database = {
           promo_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           coins: number
           created_at?: string
@@ -292,6 +301,7 @@ export type Database = {
           referrer_id: string
           source: string
         }
+        ComputedFields: never
         Insert: {
           coins: number
           created_at?: string
@@ -319,6 +329,7 @@ export type Database = {
           referrer_id: string
           submission_id: string
         }
+        ComputedFields: never
         Insert: {
           coins?: number
           created_at?: string
@@ -352,6 +363,7 @@ export type Database = {
           key: string
           published_at: string
         }
+        ComputedFields: never
         Insert: {
           delivery_id: string
           ends_at: string
@@ -376,6 +388,7 @@ export type Database = {
           spin_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           coins?: number
           collected?: boolean
@@ -411,6 +424,7 @@ export type Database = {
           task_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           claimed_at?: string
@@ -468,6 +482,7 @@ export type Database = {
           title: string
           total_slots: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           allow_multiple?: boolean
@@ -514,6 +529,7 @@ export type Database = {
           telegram_id: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           device_id: string
           linked_at?: string
@@ -543,6 +559,7 @@ export type Database = {
           token_hash: string
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           consumed_at?: string | null
           created_at?: string
@@ -575,6 +592,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -600,6 +618,7 @@ export type Database = {
           status: Database["public"]["Enums"]["req_status"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           amount_inr: number
@@ -639,7 +658,7 @@ export type Database = {
         Args: { p_signup?: boolean; p_token: string; p_user_id: string }
         Returns: undefined
       }
-      gen_referral_code: { Args: never; Returns: string }
+      gen_referral_code: { Args: Record<PropertyKey, never>; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
