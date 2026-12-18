@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export const getMe = createServerFn({ method: "GET" })
@@ -132,7 +133,7 @@ export const getWallet = createServerFn({ method: "GET" })
 
 export const getProofUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { path: string }) => d)
+  .inputValidator((d) => z.object({ path: z.string().min(1).max(512) }).parse(d))
   .handler(async ({ context, data }) => {
     const m = await import("./earn.server");
     return m.proofUrlImpl({ userId: context.userId }, data);

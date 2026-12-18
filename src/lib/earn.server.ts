@@ -13,6 +13,14 @@ import {
   CATEGORY_MIN_WATCH_SECONDS,
   minSlotsFor,
 } from "./earn-constants";
+import {
+  canAccessProofPath,
+  canSettlePreviousWeekPayouts,
+  isSafeProofPath,
+  proofDataUrl,
+  safeProofMimeType,
+  type SamplePathAccess,
+} from "./proof-access";
 
 export const COINS_PER_RUPEE = 100;
 export const MIN_DEPOSIT_COINS = 1000;
@@ -602,23 +610,20 @@ export async function adminSetPromoActiveImpl({ userId }: Ctx, data: { id: strin
 
 export async function redeemPromoImpl({ userId }: Ctx, data: { code: string }) {
   const code = data.code.trim().toUpperCase();
-  const { data: promo } = await supabaseAdmin.from("promo_codes").select("*").eq("code", code).maybeSingle();
-  if (!promo || !promo.active) throw new Error("Invalid promo code");
-  if (promo.expires_at && new Date(promo.expires_at).getTime() < Date.now())
-    throw new Error("This promo code has expired");
-  if (promo.used_count >= promo.max_uses) throw new Error("This promo code is fully used");
-
-  const { error: redErr } = await supabaseAdmin
-    .from("promo_redemptions")
-    .insert({ promo_id: promo.id, user_id: userId, coins: promo.coins });
-  if (redErr) throw new Error("You have already used this promo code");
-
-  await supabaseAdmin
-    .from("promo_codes")
-    .update({ used_count: promo.used_count + 1 })
-    .eq("id", promo.id);
-  await addCoins(userId, promo.coins);
-  return { coins: promo.coins };
+  const { data: coins, error } = await supabaseAdmin.rpc("redeem_promo_code", {
+    p_code: code,
+    p_user_id: userId,
+  });
+  if (error) {
+    const message = error.message.toLowerCase();
+    if (message.includes("already used")) throw new Error("You have already used this promo code");
+    if (message.includes("expired")) throw new Error("This promo code has expired");
+    if (message.includes("fully used")) throw new Error("This promo code is fully used");
+    if (message.includes("invalid promo")) throw new Error("Invalid promo code");
+    throw new Error("Could not redeem promo code");
+  }
+  if (typeof coins !== "number") throw new Error("Could not redeem promo code");
+  return { coins };
 }
 
 export async function adminCreateTaskImpl(
@@ -905,13 +910,35 @@ export async function adminUpdateSettingsImpl({ userId }: Ctx, data: { upi: stri
 }
 
 export async function proofUrlImpl({ userId }: Ctx, data: { path: string }) {
-  const isSample = data.path.includes("/samples/") || data.path.includes("/avatars/");
-  const admin = isSample ? false : await isAdmin(userId);
-  if (!isSample && !admin && !data.path.startsWith(`${userId}/`)) throw new Error("Forbidden");
+  if (!isSafeProofPath(data.path)) throw new Error("Invalid file path");
+  const admin = await isAdmin(userId);
+  let samples: SamplePathAccess[] = [];
 
-  const { data: signed, error } = await supabaseAdmin.storage.from("proofs").createSignedUrl(data.path, 60 * 10);
-  if (error) throw error;
-  return { url: signed.signedUrl };
+  if (!admin && !data.path.startsWith(`${userId}/`)) {
+    const escapedPath = data.path.replace(/[\\%_]/g, "\\$&");
+    const { data: tasks, error } = await supabaseAdmin
+      .from("tasks")
+      .select("sample_image_url, active, created_by")
+      .ilike("sample_image_url", `%${escapedPath}%`);
+    if (error) throw new Error("Could not verify sample image access");
+    samples = (tasks ?? []).map((task) => ({
+      paths: (task.sample_image_url ?? "")
+        .split(",")
+        .map((path) => path.trim())
+        .filter(Boolean),
+      active: task.active,
+      createdBy: task.created_by,
+    }));
+  }
+
+  if (!canAccessProofPath(userId, admin, data.path, samples)) throw new Error("Forbidden");
+
+  const { data: file, error } = await supabaseAdmin.storage.from("proofs").download(data.path);
+  if (error || !file) throw new Error("Could not load proof image");
+  const mimeType = safeProofMimeType(file.type, data.path);
+  if (!mimeType) throw new Error("Unsupported proof image format");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return { url: proofDataUrl(bytes, mimeType) };
 }
 
 export async function adminSetUserPasswordImpl({ userId }: Ctx, data: { targetUserId: string; password: string }) {
@@ -1291,7 +1318,7 @@ async function settlePreviousWeek() {
 }
 
 export async function leaderboardImpl({ userId }: Ctx) {
-  await settlePreviousWeek();
+  if (canSettlePreviousWeekPayouts(await isAdmin(userId))) await settlePreviousWeek();
 
   const { start, end } = weekWindow();
   const ranked = await weeklyTaskEarnings(start, end);

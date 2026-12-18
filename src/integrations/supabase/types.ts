@@ -671,6 +671,10 @@ export type Database = {
         Returns: boolean
       }
       recount_task_slots: { Args: { p_task_id: string }; Returns: undefined }
+      redeem_promo_code: {
+        Args: { p_code: string; p_user_id: string }
+        Returns: number
+      }
       register_device_account: {
         Args: {
           p_device_id: string

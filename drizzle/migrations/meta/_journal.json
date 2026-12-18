@@ -71,6 +71,13 @@
       "when": 1795536118711,
       "tag": "0009_telegram_device_verify_step",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797567589002,
+      "tag": "0010_secure_role_checks_and_promo_redemptions",
+      "breakpoints": true
     }
   ]
 }
